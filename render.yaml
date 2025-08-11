@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: conoticing-v4
+    env: python
+    plan: free
+    region: frankfurt
+    buildCommand: |
+      pip install -r requirements.txt
+      python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+    startCommand: gunicorn app:app --workers=1 --threads=1 --timeout=180
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.13
+      - key: WEB_CONCURRENCY
+        value: "1"
+

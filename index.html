@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Co-Mentor Chat</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #F9FAFC;
+      color: #1f2a37;
+    }
+    .login-screen {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .login-box {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 300px;
+      text-align: center;
+    }
+    .login-box input {
+      padding: 10px;
+      width: 100%;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    .login-box button {
+      padding: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background-color: #407C8A;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .login-box .error {
+      color: red;
+      font-size: 14px;
+    }
+    #app {
+      display: none;
+    }
+    .shell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .col {
+      flex: 1;
+      min-width: 320px;
+      background: #FFFFFF;
+      border: 1px solid #E6EDF3;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    }
+
+    .title {
+      margin-top: 0;
+      color: #407C8A;
+    }
+
+    .video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: none;
+      border-radius: 12px;
+    }
+
+    .task {
+      margin-top: 16px;
+      padding: 16px;
+      background: #f4f7fb;
+      border: 1px solid #89C2D9;
+      border-radius: 12px;
+    }
+
+    .pane {
+      height: 300px;
+      overflow-y: auto;
+      background: #fdfdfd;
+      border: 1px solid #E6EDF3;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      max-width: 80%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .from-teacher {
+      background: #d1ecf9;
+      align-self: flex-start;
+    }
+
+    .from-ai {
+      background: #f7d7e7;
+      align-self: flex-end;
+    }
+
+    .from-system {
+      background: #eef2f7;
+      color: #555;
+      font-style: italic;
+      text-align: center;
+    }
+
+    .composer textarea {
+      width: 100%;
+      min-height: 60px;
+      resize: vertical;
+      padding: 12px;
+      border: 1px solid #E6EDF3;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .toolbar {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      font-size: 14px;
+      border: none;
+      border-radius: 10px;
+      background: #89C2D9;
+      color: white;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+<!-- PAROLA EKRANI -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h2>Giriş</h2>
+    <input type="password" id="password" placeholder="Parola"/>
+    <button onclick="checkPassword()">Giriş Yap</button>
+    <div class="error" id="errorMsg"></div>
+  </div>
+</div>
+
+<!-- ASIL UYGULAMA İÇERİĞİ -->
+<div class="shell" id="app">
+  <!-- Sol sütun -->
+  <section class="col left">
+    <h2 class="title">📹 Video &amp; Görev</h2>
+    <iframe allowfullscreen class="video" src="https://www.youtube.com/embed/3VrEun5kBg4"></iframe>
+    <div class="task">
+      <h3>Görevler</h3>
+      <ol>
+        <li>Öğrencinin seslendirmesinden yola çıkarak eğim kavramına yönelik matematiksel açıklamasını tanımlayın.</li>
+        <li>Öğrencinin eğime ilişkin anlayışını yorumlayın.</li>
+        <li>Daha fazla bilgi için soracağınız soruları veya etkileşimleri açıklayın.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Sağ sütun -->
+  <section class="col right">
+    <h2 class="title">💬 Co-Mentor Chat</h2>
+    <div class="pane" id="chatPane">
+      <div class="msg from-system">Sistem: Hoş geldiniz. Önce kendi yanıtınızı yazın; ardından Co-Mentor değerlendirme sunacak.</div>
+    </div>
+    <div class="composer">
+      <textarea id="input" placeholder="Mesajınızı yazın…"></textarea>
+      <div class="toolbar">
+        <button class="btn secondary" id="saveBtn">Sohbeti Kaydet</button>
+        <button class="btn" id="sendBtn">Gönder</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ... diğer HTML kodları aynı ... -->
+
+<script>
+  let woke = false;
+  async function wakeService() {
+    if (woke) return;
+    try {
+      addMessage("Sistem", "⏳ Sunucu uyandırılıyor… (ilk çağrı 20-40 sn sürebilir)");
+      await fetch("/healthz", { cache: "no-store" });
+      woke = true;
+      addMessage("Sistem", "✅ Sunucu hazır.");
+    } catch (e) {
+      // ignore; sendMessage will surface errors
+    }
+  }
+  // Wake as soon as UI loads
+  wakeService();
+
+  function checkPassword() {
+    const pwd = document.getElementById("password").value;
+    const errorMsg = document.getElementById("errorMsg");
+    if (pwd === "selen2025") {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+    } else {
+      errorMsg.textContent = "❌ Hatalı parola!";
+    }
+  }
+
+  const chatPane = document.getElementById("chatPane");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("sendBtn");
+  const saveBtn = document.getElementById("saveBtn");
+  const transcript = [];
+
+  function addMessage(sender, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + (sender === "Öğretmen" ? "from-teacher" :
+                               sender === "AI" ? "from-ai" : "from-system");
+    div.textContent = `${sender}: ${text}`;
+    chatPane.appendChild(div);
+    chatPane.scrollTop = chatPane.scrollHeight;
+    const ts = new Date().toLocaleString();
+    transcript.push(`[${ts}] ${sender}: ${text}`);
+  }
+
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage("Öğretmen", text);
+    input.value = "";
+
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+      if (!res.ok) throw new Error("Sunucu hatası: " + res.status);
+      const data = await res.json();
+      addMessage("AI", data.reply);
+    } catch (err) {
+      addMessage("Sistem", `❌ Bağlantı hatası: ${err.message}`);
+    }
+  }
+
+  sendBtn?.addEventListener("click", sendMessage);
+  input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  saveBtn?.addEventListener("click", () => {
+    const content = transcript.join("\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "chat.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+</script>
+</body>
+</html>

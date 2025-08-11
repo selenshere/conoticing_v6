@@ -7,11 +7,19 @@ services:
     buildCommand: |
       pip install -r requirements.txt
       python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
-    startCommand: gunicorn app:app --workers=1 --threads=1 --timeout=180
+    startCommand: gunicorn app:app --workers=1 --threads=1 --timeout=600 --graceful-timeout=90 --max-requests=200 --max-requests-jitter=30 --worker-tmp-dir /dev/shm --keep-alive=5
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: 3.10.13
       - key: WEB_CONCURRENCY
         value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: TOKENIZERS_PARALLELISM
+        value: "false"
+      - key: TRANSFORMERS_CACHE
+        value: "/var/tmp/hf"
 
